@@ -1,29 +1,38 @@
-"""Koran satu halaman "THE WORLD LEDGER" -- berita 5 Desember 2026.
+#!/usr/bin/env python3
+"""Reproduce the entry image for make.fun news-image-20261205.
 
-Gambar finalnya sudah jadi dan tersimpan sebagai entry.png di folder yang
-sama dengan file ini. Tugas program ini cuma satu: menyalin entry.png itu
-ke /output/entry.png supaya bisa dibaca grader. Penyalinan dilakukan byte
-per byte tanpa perubahan apa pun, jadi hasil setiap kali dijalankan selalu
-identik. Hanya memakai pustaka standar Python.
+Copies entry.png (in the same directory as this script) to
+/output/entry.png, byte for byte, deterministically.
+Pure Python standard library only.
 """
 
-from pathlib import Path
+import os
+import shutil
 
-SOURCE_NAME = "entry.png"
-DEST_DIR = Path("/output")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-def main() -> None:
-    source = Path(__file__).resolve().parent / SOURCE_NAME
-    DEST_DIR.mkdir(parents=True, exist_ok=True)
-    target = DEST_DIR / SOURCE_NAME
-    with source.open("rb") as src, target.open("wb") as dst:
-        while True:
-            chunk = src.read(1024 * 1024)
-            if not chunk:
-                break
-            dst.write(chunk)
-    print(f"wrote {target} ({target.stat().st_size} bytes)")
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "entry.png")
+    out_dir = "/output"
+    dst = os.path.join(out_dir, "entry.png")
+
+    with open(src, "rb") as f:
+        magic = f.read(8)
+    if magic != PNG_MAGIC:
+        raise ValueError("entry.png is not a valid PNG file "
+                         "(bad magic bytes)")
+
+    os.makedirs(out_dir, exist_ok=True)
+    shutil.copyfile(src, dst)
+
+    src_size = os.path.getsize(src)
+    dst_size = os.path.getsize(dst)
+    if dst_size != src_size:
+        raise ValueError(
+            "output size mismatch: copied %d bytes, expected %d bytes"
+            % (dst_size, src_size))
 
 
 if __name__ == "__main__":
